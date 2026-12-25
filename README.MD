@@ -36,6 +36,24 @@ Permutation importance shuffles one feature in the test set and measures how muc
 
 Months since 2017 scores zero because every test sale is later than the training data, and tree models cannot tell those months apart. It does not mean time is unimportant.
 
+## Error analysis
+
+These are errors of XGBoost with distance on the 2026 test sales. MAPE is the mean absolute error as a percentage of the actual price. 80% of predictions are within 7.8% of the actual price.
+
+| Price band (actual price) | MAE | MAPE | Sales |
+|---|---|---|---|
+| Under $400k | $24,104 | 6.9% | 2,050 |
+| $400k to $600k | $23,900 | 4.7% | 7,716 |
+| $600k to $800k | $29,179 | 4.3% | 8,061 |
+| $800k to $1M | $39,939 | 4.5% | 3,836 |
+| $1M and over | $84,666 | 7.1% | 1,913 |
+
+- **Flats sold for $1M or more are underpredicted, and the gap widens.** Their mean signed error (predicted minus actual) goes from -$33,646 in January 2026 to -$116,728 in November. Across all sales there is no steady underprediction. Part of the gap is expected when grouping by actual price.
+- **Errors grow over the year.** Monthly MAE rises from $27,387 in January to $40,285 in November.
+- **Small groups are unreliable.** 1 ROOM (9 sales) and MULTI-GENERATION (10 sales) both have fewer than 50 sales.
+
+The full tables are in the notebook, and `metrics.json` has the figures by town, flat type and price band.
+
 ## Notebook
 
 `hdb-resale-price-predictor.ipynb` covers:
@@ -45,6 +63,7 @@ Months since 2017 scores zero because every test sale is later than the training
 3. **Baseline models:** Linear Regression (on log price), Random Forest and XGBoost without the distance feature.
 4. **Models with distance:** the same models, data split and settings with the distance feature added.
 5. **Comparison:** scores before and after, linear regression coefficients and permutation importance.
+6. **Error analysis:** XGBoost errors by town, flat type, price band and month.
 
 ## Distance feature
 
@@ -67,10 +86,26 @@ Station opening dates are listed by hand in the script, so new stations need to 
 
 Developed with Python 3.14.
 
+Install with conda, because the pinned xgboost version (3.4.2) is on conda-forge but not on PyPI:
+
 ```
-pip install numpy pandas matplotlib seaborn scikit-learn xgboost requests notebook
+conda create -n hdb -c conda-forge python=3.14 --file requirements.txt
+conda activate hdb
 jupyter notebook hdb-resale-price-predictor.ipynb
 ```
+
+To train the best model without the notebook:
+
+```
+python train.py
+```
+
+This does two things:
+
+1. Trains on sales before 2026, tests on 2026 sales, prints MAE and R2, and saves the test results to `metrics.json`.
+2. Refits the same model on all sales and saves it to `models/model.joblib` (not tracked by git). The reported metrics do not describe this refitted model, because it has seen the test sales.
+
+The saved model expects the columns added by `edit_features` (in `features.py`) and `add_mrt_distance`.
 
 An API token is only needed to look up new addresses or rebuild the coordinate files. Add it to `.env`, then run the script:
 
