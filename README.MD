@@ -107,6 +107,18 @@ This does two things:
 
 The saved model expects the columns added by `edit_features` (in `features.py`) and `add_mrt_distance`.
 
+## Demo
+
+`app.py` is a one-page Streamlit app. Pick a flat and it shows an estimated price, a likely range, the distance to the nearest station and recent sales on the same street. Run `train.py` first to create the model, then:
+
+```
+streamlit run app.py
+```
+
+Estimates are for the latest month in the data, not a forecast. The range comes from the test-set errors, and the app warns when an estimate is $900k or more, where the model tends to predict too low.
+
+## Updating the coordinates
+
 An API token is only needed to look up new addresses or rebuild the coordinate files. Add it to `.env`, then run the script:
 
 ```
